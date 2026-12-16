@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Trial Module Demo",
+  "version": "1.0.0",
+  "description": "Demo: 5-day free trial without sign-up",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Trial demo" }
+}

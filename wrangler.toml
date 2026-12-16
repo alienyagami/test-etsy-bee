@@ -1,0 +1,16 @@
+# Root config so Cloudflare's GitHub integration and GitHub Actions find it.
+name = "trial-server"
+main = "deploy/cloudflare/worker.js"
+compatibility_date = "2024-11-01"
+
+# Replace id with the namespace id printed by:
+#   npx wrangler kv namespace create TRIALS
+[[kv_namespaces]]
+binding = "TRIALS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+TRIAL_DAYS = "5"
+MAX_STARTS_PER_IP = "5"
+# TRIAL_SECRET is set as a secret, never in this file:
+#   npx wrangler secret put TRIAL_SECRET

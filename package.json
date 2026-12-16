@@ -1,0 +1,12 @@
+{
+  "name": "trial-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "5-day free trial without sign-up for Chrome extensions",
+  "scripts": {
+    "test": "node --test test/trial.test.mjs test/worker.test.mjs",
+    "dev:server": "node server/server.mjs",
+    "deploy:cloudflare": "npx wrangler deploy"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,19 @@
+# Render blueprint: push this repo to GitHub, then Render > New > Blueprint.
+# Note: free instances sleep and their disk is ephemeral — trials would reset.
+# Use a paid instance with a persistent disk, or prefer Cloudflare (DEPLOY.md).
+services:
+  - type: web
+    name: trial-server
+    runtime: node
+    plan: starter
+    buildCommand: "true"
+    startCommand: node server/server.mjs
+    envVars:
+      - key: TRIAL_SECRET
+        generateValue: true
+      - key: TRIAL_DATA_FILE
+        value: /var/data/trials.json
+    disk:
+      name: trial-data
+      mountPath: /var/data
+      sizeGB: 1

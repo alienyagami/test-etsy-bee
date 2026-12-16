@@ -1,0 +1,25 @@
+# VPS deploy with automatic HTTPS via Caddy.
+# 1. Point your domain's DNS A record at this server.
+# 2. Replace trial.yourdomain.com below and set TRIAL_SECRET in a .env file.
+# 3. From the trial-module root: docker compose -f deploy/docker/docker-compose.yml up -d --build
+services:
+  trial:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    environment:
+      TRIAL_SECRET: ${TRIAL_SECRET:?set TRIAL_SECRET in .env}
+    volumes:
+      - trial-data:/data
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy-data:/data
+    command: caddy reverse-proxy --from trial.yourdomain.com --to trial:8787
+    depends_on: [trial]
+    restart: unless-stopped
+volumes:
+  trial-data:
+  caddy-data:
