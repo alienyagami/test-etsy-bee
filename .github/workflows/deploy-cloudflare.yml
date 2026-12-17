@@ -1,0 +1,57 @@
+name: Deploy trial server to Cloudflare
+# Every push to main tests, then deploys the Worker — once setup is done.
+# Until the one-time setup below is finished, the deploy step is skipped
+# (green, with a notice) instead of failing, so your first push is clean.
+# One-time setup (repo Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   - Cloudflare API token with Workers Scripts + KV edit
+#   CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account ID
+#   TRIAL_SECRET           - any long random string (keep it private)
+# Also once: create a KV namespace in the Cloudflare dashboard and put
+# its id in wrangler.toml (replace REPLACE_WITH_KV_NAMESPACE_ID).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - name: Check Cloudflare setup is complete
+        id: setup
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TRIAL_SECRET: ${{ secrets.TRIAL_SECRET }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ] || [ -z "$TRIAL_SECRET" ]; then
+            echo "::notice::Deploy skipped: add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and TRIAL_SECRET in repo Settings > Secrets and variables > Actions."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif grep -q "REPLACE_WITH_KV_NAMESPACE_ID" wrangler.toml; then
+            echo "::notice::Deploy skipped: create the KV namespace in Cloudflare and put its id in wrangler.toml."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      # First deploy creates the worker (secret upload fails if it does not exist yet)
+      - if: steps.setup.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+      # Second deploy uploads TRIAL_SECRET, now that the worker exists
+      - if: steps.setup.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          secrets: |
+            TRIAL_SECRET
+        env:
+          TRIAL_SECRET: ${{ secrets.TRIAL_SECRET }}
